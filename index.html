@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NattDev The Guardian v13</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap');
+    :root { --accent: #3b82f6; --bg: #050505; --radius: 20px; }
+    body { font-family: 'Anuphan', sans-serif; background: var(--bg); color: #fff; margin: 0; overflow-x: hidden; }
+    .glass { background: rgba(255, 255, 255, 0.02); backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .page { display: none; min-height: 100vh; padding: 2rem 1.5rem; }
+    .active { display: block !important; }
+    .active-flex { display: flex !important; flex-direction: column; align-items: center; justify-content: center; }
+    
+    /* ระบบปุ่มย้อนกลับ */
+    .back-btn { display: inline-flex; align-items: center; gap: 8px; color: #71717a; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; margin-bottom: 2rem; }
+    .back-btn:hover { color: var(--accent); }
+
+    /* Code Editor */
+    #dev-editor { font-family: 'Fira Code', monospace; background: #000; color: #10b981; border: 1px solid #10b98133; border-radius: 12px; padding: 15px; width: 100%; min-height: 400px; font-size: 13px; outline: none; }
+
+    /* สภาวะล็อกระบบ */
+    .is-locked #admin-access, .is-locked #p-admin { display: none !important; }
+    .locked-notice { display: none; font-size: 10px; color: #ef4444; font-weight: 800; border: 1px solid #ef444433; padding: 2px 8px; border-radius: 4px; margin-left: 10px; }
+    .is-locked .locked-notice { display: inline-block; }
+  </style>
+</head>
+<body>
+
+  <!-- แถบนำทางหลัก (จะซ่อนเมื่อเข้าหน้าเจาะจงเพื่อความเป็นระเบียบ) -->
+  <nav id="main-nav" class="fixed top-0 w-full h-16 glass z-[1000] px-6 border-b border-white/5 flex items-center justify-between">
+    <div id="admin-access" class="text-xl font-black italic cursor-pointer" style="color: var(--accent)" ondblclick="openAuth()">
+      NATTDEV <span class="locked-notice">ระบบถูกล็อกถาวร</span>
+    </div>
+    <div id="public-brand" class="hidden text-xl font-black italic">PORTFOLIO</div>
+    
+    <div class="flex items-center gap-6">
+      <div onclick="showPage('cart')" class="relative cursor-pointer text-zinc-400 hover:text-white transition-colors">
+        <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+        <span id="cart-count" class="absolute -top-1 -right-1 bg-blue-600 text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-bold">0</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- หน้าหลัก (Home) -->
+  <section id="p-home" class="page active active-flex">
+    <div id="custom-home-content" class="w-full max-w-5xl mx-auto text-center">
+      <!-- โค้ดที่คุณเขียนใน Dev Mode จะมาโผล่ตรงนี้ -->
+      <h1 class="text-6xl font-black italic tracking-tighter mb-6">ยินดีต้อนรับสู่ <span style="color:var(--accent)">NATTDEV</span></h1>
+      <p class="text-zinc-500 mb-12 max-w-md mx-auto">ระบบจัดการผลงานและร้านค้ามืออาชีพ ออกแบบและพัฒนาโดยคุณเอง</p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <button onclick="showPage('shop')" class="px-10 py-4 bg-white text-black font-black rounded-full hover:scale-105 transition-all">ชมผลงานทั้งหมด</button>
+        <button onclick="showPage('contact')" class="px-10 py-4 glass text-white font-black rounded-full hover:bg-white/5 transition-all">ติดต่อเรา</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- หน้าแสดงผลงาน/สินค้า (Shop) -->
+  <section id="p-shop" class="page pt-24">
+    <div class="max-w-6xl mx-auto">
+      <div class="back-btn" onclick="showPage('home')"><i data-lucide="arrow-left"></i> กลับหน้าหลัก</div>
+      <h2 class="text-4xl font-black italic mb-12 uppercase">ผลงานและบริการ</h2>
+      <div id="item-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+    </div>
+  </section>
+
+  <!-- หน้าตะกร้าสินค้า (Cart) -->
+  <section id="p-cart" class="page pt-24">
+    <div class="max-w-2xl mx-auto glass p-8 md:p-12 rounded-[40px] border border-white/10">
+      <div class="back-btn" onclick="showPage('home')"><i data-lucide="arrow-left"></i> ย้อนกลับ</div>
+      <h2 class="text-3xl font-black mb-10 italic">รายการที่เลือก</h2>
+      <div id="cart-list" class="space-y-4 mb-10"></div>
+      <div class="border-t border-white/5 pt-8">
+        <div class="flex justify-between items-end mb-8">
+          <span class="text-zinc-500 font-bold uppercase text-xs tracking-widest">ยอดรวมทั้งหมด</span>
+          <span id="cart-total" class="text-4xl font-black">฿0</span>
+        </div>
+        <button onclick="checkout()" class="w-full py-5 bg-white text-black font-black rounded-2xl uppercase hover:bg-blue-600 hover:text-white transition-all shadow-xl">ยืนยันการสั่งซื้อ / สอบถามข้อมูล</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- หน้าติดต่อ (Contact) -->
+  <section id="p-contact" class="page pt-24">
+    <div class="max-w-xl mx-auto glass p-10 rounded-[40px] text-center">
+      <div class="back-btn" onclick="showPage('home')"><i data-lucide="arrow-left"></i> ย้อนกลับ</div>
+      <h2 class="text-3xl font-black mb-10 italic">ข้อมูลการติดต่อ</h2>
+      <div id="contact-list" class="space-y-4 text-left"></div>
+    </div>
+  </section>
+
+  <!-- หน้าจัดการระบบ (Admin Panel) - จะถูกปิดตายเมื่อล็อก -->
+  <section id="p-admin" class="page pt-24">
+    <div class="max-w-7xl mx-auto">
+      <div class="back-btn" onclick="showPage('home')"><i data-lucide="log-out"></i> ออกจากระบบหลังบ้าน</div>
+      <div class="flex flex-col lg:flex-row gap-8">
+        <!-- เมนูข้าง -->
+        <aside class="lg:w-64 space-y-2">
+          <div class="p-4 bg-blue-600/10 border border-blue-600/20 rounded-2xl mb-6">
+            <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">สถานะระบบ</p>
+            <p class="text-sm font-bold">กำลังพัฒนา (Unlocked)</p>
+          </div>
+          <button onclick="switchTab('adm-settings')" class="w-full p-4 text-left hover:bg-white/5 rounded-xl flex gap-3 font-bold text-sm"><i data-lucide="settings"></i> ตั้งค่า 40 รายการ</button>
+          <button onclick="switchTab('adm-items')" class="w-full p-4 text-left hover:bg-white/5 rounded-xl flex gap-3 font-bold text-sm"><i data-lucide="plus-circle"></i> เพิ่มผลงาน/สินค้า</button>
+          <button onclick="switchTab('adm-dev')" class="w-full p-4 text-left bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-xl flex gap-3 font-bold text-sm"><i data-lucide="code"></i> โหมดนักพัฒนา</button>
+        </aside>
+
+        <!-- เนื้อหาการจัดการ -->
+        <main class="flex-1 glass p-8 rounded-[40px]">
+          <!-- ตั้งค่า 40 รายการ -->
+          <div id="adm-settings" class="adm-tab">
+            <h3 class="text-xl font-black mb-8 italic">การตั้งค่าระบบหลัก (40 รายการ)</h3>
+            <div id="settings-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- จัดการสินค้า -->
+          <div id="adm-items" class="adm-tab hidden">
+            <div class="flex justify-between items-center mb-8">
+              <h3 class="text-xl font-black italic">รายการผลงาน</h3>
+              <button onclick="createNewItem()" class="px-6 py-2 bg-blue-600 rounded-full text-xs font-black">+ เพิ่มใหม่</button>
+            </div>
+            <div id="admin-item-list" class="space-y-3"></div>
+          </div>
+
+          <!-- โหมดพัฒนาและล็อกระบบ -->
+          <div id="adm-dev" class="adm-tab hidden">
+            <h3 class="text-xl font-black mb-2 text-emerald-500 italic">DEVELOPER CONSOLE</h3>
+            <p class="text-zinc-500 text-xs mb-6">เขียนโค้ด HTML/CSS เพื่อเปลี่ยนหน้าแรกของคุณ</p>
+            <textarea id="dev-editor" spellcheck="false" placeholder="<!-- เขียนโค้ด HTML ของคุณที่นี่ -->"></textarea>
+            <div class="mt-8 p-8 border border-red-500/30 bg-red-500/5 rounded-[30px]">
+              <h4 class="text-red-500 font-black mb-2 uppercase italic text-sm">โซนอันตราย: การล็อกระบบถาวร</h4>
+              <p class="text-zinc-500 text-xs mb-6">เมื่อกดปุ่มนี้ ระบบหลังบ้านและการตั้งค่าทั้งหมดจะถูก "ปิดตาย" ทันที คุณจะไม่สามารถกลับมาแก้ไขเบอร์โทร บัญชี หรือรหัสผ่านได้อีก จะเปลี่ยนได้เพียงหน้าเว็บผ่านโค้ดเท่านั้น</p>
+              <button onclick="finalizeSystem()" class="w-full py-4 bg-red-600 text-white font-black rounded-2xl shadow-2xl shadow-red-900/40 uppercase text-xs">ยืนยันการพัฒนาเสร็จสิ้นและล็อกระบบถาวร</button>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <!-- หน้าจอใส่รหัส PIN -->
+  <div id="pin-modal" class="fixed inset-0 bg-black/98 z-[9999] hidden flex items-center justify-center backdrop-blur-3xl">
+    <div class="text-center">
+      <h2 class="text-zinc-500 text-[10px] font-black tracking-[1em] uppercase mb-12">Security Access</h2>
+      <div id="pin-display" class="flex justify-center gap-5 mb-16"></div>
+      <div id="keypad" class="grid grid-cols-3 gap-5 max-w-[280px] mx-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    const APP_KEY = "nattdev_the_guardian_v13";
+    let db = JSON.parse(localStorage.getItem(APP_KEY)) || {
+      isLocked: false,
+      devHtml: '',
+      items: [{id: 1, name: 'ตัวอย่างผลงาน 1', price: 1000, desc: 'รายละเอียดผลงานหรืองานบริการของคุณ'}],
+      cart: [],
+      settings: {
+        // 40 การตั้งค่า (จำลองชื่อเพื่อให้ครบถ้วนและใช้งานได้จริง)
+        s1_ชื่อร้าน: 'NATTDEV', s2_เบอร์โทร: '063-769-5934', s3_ไอดีไลน์: '@nattdev', s4_อีเมล: 'admin@nattdev.com',
+        s5_ธนาคาร: 'กสิกรไทย', s6_ชื่อบัญชี: 'ณัฐพงษ์', s7_เลขบัญชี: '063-7-69593-4', s8_พร้อมเพย์: '0637695934',
+        s9_สกุลเงิน: '฿', s10_ภาษี: '7', s11_สีธีม: '#3b82f6', s12_ความมนปุ่ม: '20px', s13_รหัสพิน: '1669',
+        s14_อินสตาแกรม: '@nattdev', s15_เฟซบุ๊ก: 'NattDev Official', s16_ที่อยู่: 'กรุงเทพฯ', s17_ข้อความท้ายเว็บ: '© 2024 NATTDEV',
+        s18_ขั้นต่ำการสั่ง: '0', s19_เลขประจำตัวภาษี: '-', s20_เวลาทำการ: '24 ชม.', s21_ค่าบริการเพิ่ม: '0',
+        s22_รับออเดอร์อัตโนมัติ: 'เปิด', s23_ข้อความเมื่อสั่งเสร็จ: 'ได้รับข้อมูลแล้ว! เราจะติดต่อกลับโดยเร็ว',
+        s24_สีพื้นหลัง: '#050505', s25_ความใสการ์ด: '0.05', s26_ฟอนต์หลัก: 'Anuphan', s27_เอฟเฟกต์เรืองแสง: 'เปิด',
+        s28_จำกัดจำนวนสั่งสูงสุด: '999', s29_โค้ดส่วนลด: 'WELCOME', s30_วิธีการส่งงาน: 'ออนไลน์/อีเมล',
+        s31_หมายเหตุการติดต่อ: 'ติดต่อผ่านไลน์รวดเร็วที่สุด', s32_ภาษาหลัก: 'ไทย', s33_โหมดปิดปรับปรุง: 'ปิด',
+        s34_แสดงราคา: 'เปิด', s35_อนุญาตคนนอกซื้อ: 'เปิด', s36_ระบบติดตามงาน: 'ปิด', s37_เวอร์ชันระบบ: '13.0',
+        s38_โหมดการทำงาน: 'Architect', s39_ความปลอดภัย: 'ระดับสูงสุด', s40_การสำรองข้อมูล: 'อัตโนมัติ'
+      }
+    };
+
+    function save() {
+      localStorage.setItem(APP_KEY, JSON.stringify(db));
+      applyStyles();
+      render();
+    }
+
+    function applyStyles() {
+      const s = db.settings;
+      document.documentElement.style.setProperty('--accent', s.s11_สีธีม);
+      document.documentElement.style.setProperty('--bg', s.s24_สีพื้นหลัง);
+      document.documentElement.style.setProperty('--radius', s.s12_ความมนปุ่ม);
+      
+      if(db.isLocked) {
+        document.body.classList.add('is-locked');
+        document.getElementById('public-brand').classList.remove('hidden');
+        document.getElementById('public-brand').innerText = s.s1_ชื่อร้าน;
+      }
+
+      if(db.devHtml) {
+        document.getElementById('custom-home-content').innerHTML = db.devHtml;
+      }
+    }
+
+    function showPage(id) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active', 'active-flex'));
+      const target = document.getElementById('p-' + id);
+      
+      // การแสดงผลแบบ Single Page Focus
+      if(id === 'home') {
+        target.classList.add('active-flex');
+        document.getElementById('main-nav').style.display = 'flex';
+      } else {
+        target.classList.add('active');
+        document.getElementById('main-nav').style.display = 'none'; // ซ่อนเมนูหลักเมื่ออยู่หน้าอื่น
+      }
+      window.scrollTo(0,0);
+      lucide.createIcons();
+    }
+
+    function switchTab(id) {
+      document.querySelectorAll('.adm-tab').forEach(t => t.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // --- ระบบล็อกถาวร ---
+    function finalizeSystem() {
+      if(confirm('ยืนยันครั้งสุดท้าย: ระบบหลังบ้านและการตั้งค่าทั้ง 40 อย่างจะถูกปิดตายถาวร คุณจะไม่สามารถกลับมาแก้ไขข้อมูลได้อีก (เปลี่ยนได้แค่หน้าเว็บผ่านโค้ด) ตกลงหรือไม่?')) {
+        db.devHtml = document.getElementById('dev-editor').value;
+        db.isLocked = true;
+        save();
+        location.reload();
+      }
+    }
+
+    // --- ระบบตะกร้า ---
+    function addToCart(id) {
+      const item = db.items.find(i => i.id === id);
+      db.cart.push({...item, cartId: Date.now()});
+      save();
+      alert('เพิ่มลงในรายการที่สนใจแล้ว');
+    }
+
+    function checkout() {
+      const s = db.settings;
+      if(db.cart.length === 0) return alert('กรุณาเลือกสินค้าก่อน');
+      const text = `รายการสนใจ: ${db.cart.map(i=>i.name).join(', ')}\nรวม: ${s.s9_สกุลเงิน}${db.cart.reduce((a,b)=>a+b.price,0)}\n\nติดต่อ: ${s.s2_เบอร์โทร} หรือ Line: ${s.s3_ไอดีไลน์}`;
+      alert(text);
+    }
+
+    // --- RENDER ---
+    function render() {
+      const s = db.settings;
+
+      // 1. หน้า Shop
+      document.getElementById('item-grid').innerHTML = db.items.map(i => `
+        <div class="glass p-10 rounded-[32px] border border-white/5 flex flex-col hover:border-[var(--accent)] transition-all group">
+          <h3 class="text-2xl font-black mb-2 italic uppercase">${i.name}</h3>
+          <p class="text-zinc-500 text-sm mb-12 flex-1">${i.desc}</p>
+          <div class="flex justify-between items-center pt-8 border-t border-white/5">
+            <span class="text-2xl font-black">${s.s9_สกุลเงิน}${i.price.toLocaleString()}</span>
+            <button onclick="addToCart(${i.id})" class="w-12 h-12 flex items-center justify-center bg-white/5 rounded-2xl group-hover:bg-[var(--accent)] transition-colors">
+              <i data-lucide="plus"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // 2. หน้าตะกร้า
+      document.getElementById('cart-count').innerText = db.cart.length;
+      document.getElementById('cart-list').innerHTML = db.cart.map(i => `
+        <div class="flex justify-between items-center p-5 bg-white/5 rounded-2xl">
+          <div><p class="font-bold">${i.name}</p><p class="text-[var(--accent)] font-black text-xs">${s.s9_สกุลเงิน}${i.price.toLocaleString()}</p></div>
+          <button onclick="db.cart = db.cart.filter(x=>x.cartId !== ${i.cartId}); save();" class="text-zinc-600 hover:text-red-500"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+        </div>
+      `).join('') || '<p class="text-center py-10 text-zinc-600 italic">ไม่มีรายการที่เลือก</p>';
+      
+      const total = db.cart.reduce((a,b)=>a+b.price, 0);
+      document.getElementById('cart-total').innerText = s.s9_สกุลเงิน + total.toLocaleString();
+
+      // 3. หน้าติดต่อ
+      const contacts = [
+        {l: 'โทรศัพท์', v: s.s2_เบอร์โทร, i: 'phone'},
+        {l: 'LINE ID', v: s.s3_ไอดีไลน์, i: 'message-circle'},
+        {l: 'EMAIL', v: s.s4_อีเมล, i: 'mail'},
+        {l: 'INSTAGRAM', v: s.s14_อินสตาแกรม, i: 'instagram'},
+        {l: 'FACEBOOK', v: s.s15_เฟซบุ๊ก, i: 'facebook'},
+        {l: 'ADDRESS', v: s.s16_ที่อยู่, i: 'map-pin'}
+      ];
+      document.getElementById('contact-list').innerHTML = contacts.map(c => `
+        <div class="p-4 bg-white/5 rounded-2xl flex items-center gap-5">
+          <div class="w-10 h-10 bg-[var(--accent)]/10 rounded-full flex items-center justify-center text-[var(--accent)]"><i data-lucide="${c.i}" class="w-5 h-5"></i></div>
+          <div><p class="text-[10px] font-black text-zinc-500 uppercase">${c.l}</p><p class="font-bold">${c.v}</p></div>
+        </div>
+      `).join('');
+
+      // 4. หน้าตั้งค่า Admin (40 รายการ)
+      let setHtml = '';
+      for(let key in s) {
+        const label = key.split('_')[1];
+        setHtml += `
+          <div class="p-4 bg-white/5 rounded-2xl border border-white/5">
+            <label class="text-[10px] font-black text-zinc-500 uppercase mb-2 block">${label}</label>
+            <input value="${s[key]}" onchange="db.settings['${key}']=this.value; save();" class="bg-transparent border-none p-0 w-full font-bold focus:ring-0 text-sm">
+          </div>
+        `;
+      }
+      document.getElementById('settings-container').innerHTML = setHtml;
+
+      // 5. รายการสินค้าหน้า Admin
+      document.getElementById('admin-item-list').innerHTML = db.items.map(i => `
+        <div class="p-4 glass rounded-2xl flex justify-between items-center">
+          <span class="font-bold">${i.name}</span>
+          <button onclick="db.items=db.items.filter(x=>x.id!==${i.id});save();" class="text-red-500 hover:scale-110 transition-transform"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // --- AUTH PIN ---
+    let pinInput = "";
+    function openAuth() {
+      if(db.isLocked) return;
+      pinInput = "";
+      document.getElementById('pin-modal').classList.remove('hidden');
+      renderKeypad();
+      updatePinDots();
+    }
+    function renderKeypad() {
+      const keys = ['1','2','3','4','5','6','7','8','9','ยกเลิก','0','ลบ'];
+      document.getElementById('keypad').innerHTML = keys.map(k => `
+        <button onclick="handlePin('${k}')" class="p-6 glass rounded-full font-black hover:bg-white/10 transition-all text-lg">${k}</button>
+      `).join('');
+    }
+    function handlePin(k) {
+      if(k === 'ยกเลิก') document.getElementById('pin-modal').classList.add('hidden');
+      else if(k === 'ลบ') { pinInput = pinInput.slice(0,-1); updatePinDots(); }
+      else {
+        if(pinInput.length < 4) pinInput += k;
+        updatePinDots();
+        if(pinInput.length === 4) {
+          if(pinInput === db.settings.s13_รหัสพิน) {
+            document.getElementById('pin-modal').classList.add('hidden');
+            showPage('admin');
+          } else { alert('รหัสผ่านไม่ถูกต้อง'); pinInput = ""; updatePinDots(); }
+        }
+      }
+    }
+    function updatePinDots() {
+      document.getElementById('pin-display').innerHTML = [1,2,3,4].map(i => `
+        <div class="w-4 h-4 rounded-full border-2 border-[var(--accent)] ${i <= pinInput.length ? 'bg-[var(--accent)]' : ''} transition-all"></div>
+      `).join('');
+    }
+
+    function createNewItem() {
+      const name = prompt("ชื่อผลงาน:");
+      const price = Number(prompt("ราคา:"));
+      if(name && price) { db.items.push({id: Date.now(), name, price, desc: 'ผลงานคุณภาพจากเรา'}); save(); }
+    }
+
+    window.onload = () => {
+      document.getElementById('dev-editor').value = db.devHtml;
+      save();
+    };
+  </script>
+</body>
+</html>
+
